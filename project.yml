@@ -10,8 +10,8 @@ settings:
     # Language mode 5 on the Swift 6.2 toolchain: avoids strict-concurrency build
     # breakage while we wire AVFoundation/Vision delegates. Revisit later.
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     # Ad-hoc sign so the camera (TCC) permission attaches to a stable bundle id.
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
@@ -29,7 +29,7 @@ targets:
       path: FaceLock/Resources/Info.plist
       properties:
         CFBundleDisplayName: FaceLock
-        CFBundleShortVersionString: "0.1.0"
+        CFBundleShortVersionString: "0.2.0"
         LSMinimumSystemVersion: "26.0"
         # Menu-bar agent: no Dock icon, no main window.
         LSUIElement: true
@@ -49,6 +49,8 @@ targets:
       - path: FaceLock/Policy
       - path: FaceLock/Recognition/FaceClassification.swift
       - path: FaceLock/Recognition/ROIGeometry.swift
+      - path: FaceLock/Recognition/FrameVoter.swift
+      - path: FaceLock/Recognition/Liveness.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ishaanpandey.facelock.tests

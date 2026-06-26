@@ -46,6 +46,12 @@ struct SettingsView: View {
                     }
                 }
 
+                section("Security & alerts") {
+                    toggle("Liveness check (anti-spoof) — a photo of you won't pass", $settings.livenessEnabled)
+                    rowDivider
+                    toggle("Notify me when the screen locks", $settings.notificationsEnabled)
+                }
+
                 section("General") {
                     Toggle("Launch at login", isOn: $launchAtLogin)
                         .toggleStyle(.switch).tint(.blue)
@@ -67,6 +73,7 @@ struct SettingsView: View {
         .onChange(of: settings.graceSeconds) { _, _ in app.applySettingsChange() }
         .onChange(of: settings.walkAwaySeconds) { _, _ in app.applySettingsChange() }
         .onChange(of: settings.sensitivity) { _, _ in app.applySettingsChange() }
+        .onChange(of: settings.livenessEnabled) { _, _ in app.applySettingsChange() }
     }
 
     // MARK: building blocks

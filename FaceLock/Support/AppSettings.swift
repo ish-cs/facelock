@@ -13,6 +13,10 @@ final class AppSettings: ObservableObject {
     @Published var sensitivity: Double { didSet { defaults.set(sensitivity, forKey: K.sensitivity) } }
     /// Calibrated at enrollment from the owner's own sample spread. Not user-edited.
     @Published var baselineThreshold: Double { didSet { defaults.set(baselineThreshold, forKey: K.baseline) } }
+    /// Blink + motion anti-spoof: a held photo of you won't pass as you.
+    @Published var livenessEnabled: Bool { didSet { defaults.set(livenessEnabled, forKey: K.liveness) } }
+    /// Post a notification when the screen locks.
+    @Published var notificationsEnabled: Bool { didSet { defaults.set(notificationsEnabled, forKey: K.notifications) } }
 
     private enum K {
         static let strict = "strictEnabled"
@@ -22,6 +26,8 @@ final class AppSettings: ObservableObject {
         static let walkAwaySecs = "walkAwaySeconds"
         static let sensitivity = "sensitivity"
         static let baseline = "baselineThreshold"
+        static let liveness = "livenessEnabled"
+        static let notifications = "notificationsEnabled"
     }
 
     init() {
@@ -33,6 +39,8 @@ final class AppSettings: ObservableObject {
         walkAwaySeconds = defaults.object(forKey: K.walkAwaySecs) as? Double ?? d.walkAwaySeconds
         sensitivity = defaults.object(forKey: K.sensitivity) as? Double ?? 0.5
         baselineThreshold = defaults.object(forKey: K.baseline) as? Double ?? 1.0
+        livenessEnabled = defaults.object(forKey: K.liveness) as? Bool ?? true
+        notificationsEnabled = defaults.object(forKey: K.notifications) as? Bool ?? true
     }
 
     var policyConfig: PolicyConfig {

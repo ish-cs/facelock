@@ -21,6 +21,11 @@ struct FaceLockApp: App {
         }
         .windowResizability(.contentSize)
 
+        Window("Intruder Log", id: "intruders") {
+            IntruderView()
+        }
+        .windowResizability(.contentSize)
+
         Settings {
             SettingsView()
                 .environmentObject(delegate.app)

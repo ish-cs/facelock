@@ -17,6 +17,11 @@ final class PolicyEngine {
         self.config = config
     }
 
+    /// Clear all arming timers (e.g. after a snooze) so nothing fires immediately.
+    func reset() {
+        activeSince.removeAll()
+    }
+
     /// Feed one frame. `now` is a monotonic timestamp in seconds.
     func evaluate(_ result: FrameResult, at now: Double) -> PolicyOutput {
         // Each rule's condition for THIS frame, gated by whether it's enabled.
@@ -33,6 +38,7 @@ final class PolicyEngine {
         ]
 
         var shouldLock = false
+        var firingRule: LockRule?
         var bestArming: (rule: LockRule, held: Double, threshold: Double)?
 
         for rule in LockRule.allCases {
@@ -46,6 +52,7 @@ final class PolicyEngine {
             let threshold = thresholds[rule] ?? config.graceSeconds
             if held >= threshold {
                 shouldLock = true
+                if firingRule == nil { firingRule = rule }
             } else if bestArming == nil || held > bestArming!.held {
                 bestArming = (rule, held, threshold) // report the rule closest to firing
             }
@@ -53,7 +60,7 @@ final class PolicyEngine {
 
         if shouldLock {
             activeSince.removeAll() // reset everything so we don't spam locks
-            return PolicyOutput(shouldLock: true, status: .clear)
+            return PolicyOutput(shouldLock: true, status: .clear, lockedBy: firingRule)
         }
         if let a = bestArming {
             return PolicyOutput(shouldLock: false,

@@ -18,6 +18,7 @@ final class AppState: ObservableObject {
     @Published var lastMinDistance: Float?
     @Published private(set) var isEnrolled = false
     @Published var enrollCaptured = 0
+    @Published var intruderCount = 0
 
     let enrollTarget = 12
     let settings: AppSettings
@@ -31,6 +32,9 @@ final class AppState: ObservableObject {
     private let camera = CameraEngine()
     private let policy = PolicyEngine()
     private let matcher: FaceMatcher
+    private let voter = FrameVoter()
+    private let hud = HUDController()
+    private var snoozeUntil: Double = 0
     private var enrollPrints: [VNFeaturePrintObservation] = []
 
     // Mode is read on the camera's background queue; guard the snapshot.
@@ -45,6 +49,9 @@ final class AppState: ObservableObject {
         self.isEnrolled = profile.isEnrolled
         self.policy.update(config: settings.policyConfig)
         self.camera.onFrame = { [weak self] buffer in self?.handleFrame(buffer) }
+        self.matcher.livenessEnabled = settings.livenessEnabled
+        self.intruderCount = IntruderLog.events().count
+        self.hud.onCancel = { [weak self] in self?.snooze() }
         if diagnostic {
             DiagLog.reset()
             DiagLog.write("=== FaceLock diagnostic — locking SUPPRESSED — enrolled=\(profile.isEnrolled) samples=\(profile.sampleCount) ===")
@@ -54,6 +61,7 @@ final class AppState: ObservableObject {
     // MARK: lifecycle
 
     func bootstrap() {
+        if settings.notificationsEnabled { Notifier.requestAuthorization() }
         cameraAuthorized = (CameraEngine.authorizationStatus == .authorized)
         if cameraAuthorized {
             beginMonitoringOrPromptEnroll()
@@ -85,7 +93,10 @@ final class AppState: ObservableObject {
         guard cameraAuthorized else { return }
         isPaused = false
         matcher.updateThreshold(settings.matchThreshold)
+        matcher.livenessEnabled = settings.livenessEnabled
         policy.update(config: settings.policyConfig)
+        voter.reset()
+        hud.hide()
         setMode(.monitoring)
         camera.start()
         setStatus("Monitoring", "eye")
@@ -94,14 +105,25 @@ final class AppState: ObservableObject {
     func pause() {
         isPaused = true
         camera.stop()
+        hud.hide()
         setMode(.idle)
         setStatus("Paused", "pause.circle")
+    }
+
+    /// Cancel an imminent lock and suppress locking for a short cooldown.
+    func snooze() {
+        snoozeUntil = CACurrentMediaTime() + 10
+        policy.reset()
+        voter.reset()
+        hud.hide()
+        setStatus("Snoozed 10s", "zzz")
     }
 
     func resume() { startMonitoring() }
 
     func applySettingsChange() {
         matcher.updateThreshold(settings.matchThreshold)
+        matcher.livenessEnabled = settings.livenessEnabled
         policy.update(config: settings.policyConfig)
     }
 
@@ -158,32 +180,68 @@ final class AppState: ObservableObject {
         lastFaceCount = outcome.frame.faceCount
         lastMinDistance = outcome.minOwnerDistance
 
-        let out = policy.evaluate(outcome.frame, at: CACurrentMediaTime())
+        let now = CACurrentMediaTime()
+
+        // Snooze cooldown: user cancelled an imminent lock.
+        if now < snoozeUntil {
+            policy.reset()
+            hud.hide()
+            setStatus("Snoozed", "zzz")
+            return
+        }
+
+        // Temporal voting smooths noisy frames before the policy sees them.
+        let voted = voter.vote(outcome.frame)
+        let out = policy.evaluate(voted, at: now)
+
         if diagnostic {
             let dist = outcome.minOwnerDistance.map { String(format: "%.3f", $0) } ?? "nil"
             DiagLog.write(String(format: "faces=%d owner=%@ unknown=%d minDist=%@ thr=%.3f shouldLock=%@",
-                                 outcome.frame.faceCount,
-                                 outcome.frame.ownerPresent ? "YES" : "no",
-                                 outcome.frame.unknownCount, dist,
-                                 settings.matchThreshold,
+                                 voted.faceCount, voted.ownerPresent ? "YES" : "no",
+                                 voted.unknownCount, dist, settings.matchThreshold,
                                  out.shouldLock ? "LOCK" : "-"))
         }
+
         switch out.status {
         case .clear:
-            setStatus(outcome.frame.ownerPresent ? "You're here" : "Monitoring", "eye")
-        case .arming(_, let held, let threshold):
+            hud.hide()
+            setStatus(voted.ownerPresent ? "You're here" : "Monitoring", "eye")
+        case .arming(let rule, let held, let threshold):
             let remaining = max(0, threshold - held)
+            hud.present(remaining: remaining, total: threshold, reason: reasonText(rule))
             setStatus(String(format: "Locking in %.0fs…", ceil(remaining)), "exclamationmark.shield")
         }
+
         if out.shouldLock {
+            hud.hide()
+            let reason = reasonText(out.lockedBy)
             if diagnostic {
-                logger.notice("DIAG would lock — suppressed in diagnostic mode")
+                DiagLog.write("DIAG would lock — suppressed (\(reason))")
             } else {
-                logger.warning("lock condition met -> locking screen")
+                logger.warning("lock condition met -> locking screen (\(reason))")
                 Locker.lock()
+                if settings.notificationsEnabled { Notifier.lockFired(reason: reason) }
+                if isStrangerLock(out.lockedBy), let jpeg = outcome.snapshotJPEG {
+                    IntruderLog.record(jpeg: jpeg, reason: reason, date: Date())
+                    intruderCount = IntruderLog.events().count
+                }
                 setStatus("Locked", "lock.fill")
             }
+            voter.reset()
         }
+    }
+
+    private func reasonText(_ rule: LockRule?) -> String {
+        switch rule {
+        case .strict: return "a stranger appeared while you were away"
+        case .strangerAlways: return "a stranger appeared"
+        case .walkAway: return "you walked away"
+        case nil: return "lock triggered"
+        }
+    }
+
+    private func isStrangerLock(_ rule: LockRule?) -> Bool {
+        rule == .strict || rule == .strangerAlways
     }
 
     private func consumeEnroll(_ fp: VNFeaturePrintObservation) {

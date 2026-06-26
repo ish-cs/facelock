@@ -37,6 +37,7 @@ struct MenuView: View {
                 }
 
                 Divider().opacity(0.25)
+                intruderRow
                 settingsRow
                 MenuActionRow(systemName: "power", title: "Quit FaceLock",
                               subtitle: "Stop and quit the app", tint: .secondary) {
@@ -77,6 +78,16 @@ struct MenuView: View {
                 Button("Grant Camera Access") { app.requestCameraAccess() }
                     .buttonStyle(.glassProminent)
             }
+        }
+    }
+
+    private var intruderRow: some View {
+        MenuActionRow(systemName: "person.fill.viewfinder",
+                      title: "Intruder Log",
+                      subtitle: app.intruderCount == 0 ? "No events recorded" : "\(app.intruderCount) recorded",
+                      tint: .orange) {
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "intruders")
         }
     }
 

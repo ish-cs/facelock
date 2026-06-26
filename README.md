@@ -21,9 +21,12 @@ You step away from your Mac. Someone else leans in. **The screen locks before th
 
 - 👤 **Knows your face** — enroll once; recognition runs entirely on-device with Apple's Vision framework.
 - 🛡️ **Locks on the rules you choose** — away + stranger, any stranger, or walk-away.
-- ⏱️ **No false locks** — a grace period absorbs camera flicker before anything happens.
-- 🔋 **Light** — samples the camera at ~4 fps; lives quietly in the menu bar.
-- 🔒 **Private by design** — only face *embeddings* are stored, never images, and there is **zero network code**.
+- 🫥 **Anti-spoof (liveness)** — a blink + motion check so a held photo of you won't pass as you.
+- 🕵️ **Intruder log** — captures a snapshot of whoever triggers a lock; review them in a gallery.
+- ⏳ **Pre-lock countdown** — a HUD you can cancel before it locks (no more "it locked while I grabbed coffee").
+- 🔔 **Lock notifications** — get told when and why your screen locked.
+- 🧮 **Temporal voting + grace period** — multi-frame agreement means near-zero false locks.
+- 🔋 **Light & private** — ~4 fps, only face *embeddings* stored (never images), and **zero network code**.
 
 ## 📸 Screenshots
 
@@ -101,6 +104,7 @@ Pure-logic tests run headless — no app launch, no camera.
 ## ⚠️ Known limitations
 
 - Recognition uses Vision's general image feature-print (Apple exposes no public *face*-embedding API). It's solid, not FaceNet-grade — `FaceMatcher` is an isolated seam where a CoreML face model can drop in later. Tune the sensitivity slider first.
+- Liveness is an RGB-camera heuristic (blink + motion): it defeats printed/screen photos, but not a video replay. The FaceTime camera has no depth sensor to do better.
 - Requires macOS 26 for the native Liquid Glass UI.
 
 ---

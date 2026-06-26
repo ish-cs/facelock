@@ -57,4 +57,6 @@ enum PolicyStatus: Equatable {
 struct PolicyOutput: Equatable {
     var shouldLock: Bool
     var status: PolicyStatus
+    /// Which rule fired the lock (nil when not locking). Drives intruder snapshots.
+    var lockedBy: LockRule? = nil
 }
