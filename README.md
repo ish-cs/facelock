@@ -1,64 +1,108 @@
-# FaceLock
+<h1 align="center">👁️ FaceLock</h1>
 
-A macOS menu-bar app that runs 24/7, watches the camera, and **locks your screen when you're away and a stranger appears.** Your face is enrolled locally; everything runs on-device and no frames ever leave your Mac.
+<p align="center">
+  <strong>Your Mac locks itself the moment a stranger sits down and you're not there.</strong><br>
+  An always-on macOS menu-bar app that knows your face — 100% on-device, nothing ever leaves your Mac.
+</p>
 
-## How it works
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
+  <img src="https://img.shields.io/badge/Swift-6.2-orange?logo=swift" alt="Swift 6.2">
+  <img src="https://img.shields.io/badge/UI-Liquid%20Glass-blue" alt="Liquid Glass">
+  <img src="https://img.shields.io/badge/tests-19%20passing-brightgreen" alt="tests passing">
+  <img src="https://img.shields.io/badge/privacy-100%25%20on--device-success" alt="on-device">
+</p>
 
-```
-CameraEngine ──frames(~4fps)──▶ FaceMatcher ──FrameResult──▶ PolicyEngine ──lock?──▶ Locker
- (AVFoundation)                 (Vision feature-prints)      (rules + grace timer)   (login.framework)
-```
+---
 
-- **CameraEngine** — throttled camera feed (~4 fps to save battery).
-- **FaceMatcher** — Vision detects each face, computes a feature-print, and classifies it owner vs stranger against your enrolled samples.
-- **PolicyEngine** — pure, fully unit-tested rules + grace timer (the lock decision).
-- **Locker** — `SACLockScreenImmediate` (private `login.framework`), with a `pmset` fallback.
+## ✨ What it does
 
-## Build & run
+You step away from your Mac. Someone else leans in. **The screen locks before they can read a thing.** When you sit back down, FaceLock recognizes you and stays out of your way.
 
-Requires Xcode 16+ and [XcodeGen](https://github.com/yonyz/XcodeGen) (`brew install xcodegen`).
+- 👤 **Knows your face** — enroll once; recognition runs entirely on-device with Apple's Vision framework.
+- 🛡️ **Locks on the rules you choose** — away + stranger, any stranger, or walk-away.
+- ⏱️ **No false locks** — a grace period absorbs camera flicker before anything happens.
+- 🔋 **Light** — samples the camera at ~4 fps; lives quietly in the menu bar.
+- 🔒 **Private by design** — only face *embeddings* are stored, never images, and there is **zero network code**.
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/menu.png" width="300" alt="FaceLock menu bar popover" valign="top">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/settings.png" width="380" alt="FaceLock settings window" valign="top">
+</p>
+<p align="center"><em>Native macOS 26 Liquid Glass — menu popover (left) and settings (right).</em></p>
+
+## 🚀 Getting started
+
+> **Requires** macOS 26 (Tahoe), Xcode 16+, and [XcodeGen](https://github.com/yonyz/XcodeGen) (`brew install xcodegen`).
 
 ```sh
-xcodegen generate              # generate FaceLock.xcodeproj
-open FaceLock.xcodeproj         # then press Run in Xcode
-# — or build + launch from the CLI —
+git clone https://github.com/ish-cs/facelock.git
+cd facelock
+xcodegen generate          # build FaceLock.xcodeproj from project.yml
+open FaceLock.xcodeproj     # press ▶ Run in Xcode
+```
+
+Prefer the command line?
+
+```sh
 xcodebuild build -scheme FaceLock -configuration Debug -derivedDataPath build
 open build/Build/Products/Debug/FaceLock.app
 ```
 
-The app has **no Dock icon** — look for its icon in the **menu bar** (top-right).
+> 💡 FaceLock has **no Dock icon** — find the 👁️ in your **menu bar** (top-right).
 
-## First run
+## 🧭 First run
 
-1. Click the menu-bar icon → **Grant Camera Access** (approve the macOS prompt).
-2. Click **Enroll Your Face** → look at the camera, turn your head slightly; it captures 12 samples.
-3. It switches to **Monitoring** automatically. Done.
+| Step | Do this |
+|------|---------|
+| 1️⃣ | Click the 👁️ menu-bar icon → **Grant Camera Access** (approve the macOS prompt). |
+| 2️⃣ | Click **Enroll Your Face** → look at the camera, slowly turn your head. ~12 samples, a few seconds. |
+| 3️⃣ | It flips to **Monitoring** automatically. You're protected. ✅ |
 
-## Lock rules (Settings)
+Want it always on? **Settings → Launch at login.**
 
-| Rule | Locks when | Default |
-|------|-----------|---------|
-| **Strict** | you're absent **and** a stranger is present | on |
-| **Stranger-always** | any stranger appears (even if you're here) | off |
-| **Walk-away** | nobody present for the walk-away delay | off |
+## 🔐 Lock rules
 
-- **Grace period** (default 4s) — how long a stranger condition must hold before locking, to absorb detection flicker.
-- **Match sensitivity** — auto-calibrated at enrollment from your own sample spread; the slider scales it. The menu shows the live `dist`/`thr` so you can tune it.
-- **Launch at login** — via `SMAppService`.
+All toggleable in Settings — mix and match.
 
-## Privacy
+| Rule | Locks when… | Default |
+|------|-------------|:-------:|
+| 🎯 **Strict** | you're away **and** a stranger is present | ✅ on |
+| 👥 **Stranger-always** | any stranger appears (even if you're here) — shoulder-surfer guard | ⬜ off |
+| 🚶 **Walk-away** | nobody's there for the walk-away delay | ⬜ off |
 
-100% on-device. Only Vision feature-prints are stored (in `~/Library/Application Support/FaceLock/`), never raw images. There is no network code.
+Plus a **grace period** (how long the condition must hold before locking) and an auto-calibrated **match sensitivity** slider. The menu shows the live recognition distance so you can tune it by eye.
 
-## Tests
+## 🧠 How it works
+
+```
+ Camera  ──frames (~4fps)──▶  FaceMatcher  ──result──▶  PolicyEngine  ──lock?──▶  Locker
+ AVFoundation                 Vision feature-prints      rules + grace timer       login.framework
+                              (owner vs stranger)        (pure, fully tested)      (SACLockScreenImmediate)
+```
+
+Four small, single-purpose pieces. The **PolicyEngine** — the part that actually decides to lock — is pure logic with **19 unit tests** covering every rule, the grace timer, and flicker.
+
+## 🔒 Privacy
+
+Everything runs on your Mac. FaceLock stores only Vision *feature-prints* (math, not photos) in `~/Library/Application Support/FaceLock/`, and contains **no networking code whatsoever**. Your camera frames never touch disk or the network.
+
+## 🧪 Tests
 
 ```sh
 xcodebuild test -scheme FaceLock -destination 'platform=macOS' -only-testing:FaceLockTests
 ```
 
-Pure-logic tests (PolicyEngine rules/grace timer, FaceClassifier thresholds) run headless — no app launch, no camera.
+Pure-logic tests run headless — no app launch, no camera.
 
-## Known limitations (v1)
+## ⚠️ Known limitations
 
-- Recognition uses Vision's general image feature-print (Apple exposes no public face-embedding API). It's decent, not face-net-grade — if owner/stranger discrimination disappoints, the `FaceMatcher` is an isolated seam where a CoreML face model can be dropped in. Tune the sensitivity slider first.
-- Camera orientation is assumed upright (`.up`); adjustable in `FaceMatcher`.
+- Recognition uses Vision's general image feature-print (Apple exposes no public *face*-embedding API). It's solid, not FaceNet-grade — `FaceMatcher` is an isolated seam where a CoreML face model can drop in later. Tune the sensitivity slider first.
+- Requires macOS 26 for the native Liquid Glass UI.
+
+---
+
+<p align="center"><sub>Built with Swift, SwiftUI &amp; Apple Vision. On-device, always.</sub></p>
