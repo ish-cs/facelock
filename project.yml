@@ -48,6 +48,7 @@ targets:
       - path: FaceLockTests
       - path: FaceLock/Policy
       - path: FaceLock/Recognition/FaceClassification.swift
+      - path: FaceLock/Recognition/ROIGeometry.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ishaanpandey.facelock.tests

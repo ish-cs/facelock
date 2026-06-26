@@ -25,17 +25,13 @@ final class FaceProfile {
     func minDistance(to obs: VNFeaturePrintObservation) -> Float? {
         guard !prints.isEmpty else { return nil }
         var best = Float.greatestFiniteMagnitude
-        var firstErr: String?
         for p in prints {
             var d: Float = 0
-            do { try p.computeDistance(&d, to: obs); best = min(best, d) }
-            catch { if firstErr == nil { firstErr = "\(error)" } }
+            if (try? p.computeDistance(&d, to: obs)) != nil {
+                best = min(best, d)
+            }
         }
-        if best == .greatestFiniteMagnitude {
-            DiagLog.write("  minDistance: all \(prints.count) computeDistance failed; enrolledCount=\(prints[0].elementCount) enrolledType=\(prints[0].elementType.rawValue) liveCount=\(obs.elementCount) liveType=\(obs.elementType.rawValue) err=\(firstErr ?? "?")")
-            return nil
-        }
-        return best
+        return best == .greatestFiniteMagnitude ? nil : best
     }
 
     func replaceAll(with newPrints: [VNFeaturePrintObservation]) {

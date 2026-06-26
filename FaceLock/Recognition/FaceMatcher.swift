@@ -46,18 +46,23 @@ final class FaceMatcher {
 
         var distances: [Float?] = []
         for face in faces {
+            // Vision face boxes can extend past the frame edge; an out-of-bounds
+            // ROI makes the feature-print request throw, dropping the owner to
+            // "unknown". Clamp to the unit square first.
+            guard let roi = clampedToUnitSquare(face.boundingBox) else {
+                distances.append(nil)
+                continue
+            }
             let fp = VNGenerateImageFeaturePrintRequest()
-            fp.regionOfInterest = face.boundingBox
+            fp.regionOfInterest = roi
             do {
                 try handler.perform([fp])
                 if let obs = fp.results?.first as? VNFeaturePrintObservation {
                     distances.append(profile.minDistance(to: obs))
                 } else {
-                    DiagLog.write("  fp perform OK but NO RESULT")
                     distances.append(nil)
                 }
             } catch {
-                DiagLog.write("  fp perform THREW: \(error)")
                 logger.error("feature print failed: \(error.localizedDescription)")
                 distances.append(nil)
             }
@@ -76,8 +81,9 @@ final class FaceMatcher {
               let largest = faces.max(by: { area($0.boundingBox) < area($1.boundingBox) })
         else { return nil }
 
+        guard let roi = clampedToUnitSquare(largest.boundingBox) else { return nil }
         let fp = VNGenerateImageFeaturePrintRequest()
-        fp.regionOfInterest = largest.boundingBox
+        fp.regionOfInterest = roi
         guard (try? handler.perform([fp])) != nil,
               let obs = fp.results?.first as? VNFeaturePrintObservation else { return nil }
         return obs
