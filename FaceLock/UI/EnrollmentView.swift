@@ -5,33 +5,42 @@ struct EnrollmentView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Enroll Your Face").font(.title2).bold()
-            Text("Look at the camera and slowly turn your head a little so FaceLock learns your face from a few angles.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        GlassEffectContainer(spacing: Tokens.m) {
+            VStack(spacing: Tokens.l) {
+                HStack(spacing: Tokens.m) {
+                    IconTile(systemName: "faceid", size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Enroll Your Face").font(.title2.weight(.semibold))
+                        Text("Look at the camera and slowly turn your head a little.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
 
-            CameraPreview(session: app.session)
-                .frame(width: 320, height: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.secondary.opacity(0.3)))
+                CameraPreview(session: app.session)
+                    .frame(width: 320, height: 240)
+                    .clipShape(RoundedRectangle(cornerRadius: Tokens.rWindow))
+                    .glassEffect(.regular, in: .rect(cornerRadius: Tokens.rWindow))
 
-            ProgressView(value: Double(app.enrollCaptured), total: Double(app.enrollTarget)) {
-                Text("Captured \(app.enrollCaptured) of \(app.enrollTarget)")
-                    .font(.caption)
+                GlassCard(padding: Tokens.m) {
+                    VStack(alignment: .leading, spacing: Tokens.s) {
+                        Text("Captured \(app.enrollCaptured) of \(app.enrollTarget)")
+                            .font(.caption).foregroundStyle(.secondary)
+                        ProgressView(value: Double(app.enrollCaptured), total: Double(app.enrollTarget))
+                            .tint(.blue)
+                    }
+                }
+
+                Button("Cancel") {
+                    app.cancelEnrollment()
+                    dismiss()
+                }
+                .buttonStyle(.glass)
             }
-
-            Button("Cancel") {
-                app.cancelEnrollment()
-                dismiss()
-            }
+            .padding(Tokens.xl)
+            .frame(width: 400)
         }
-        .padding(20)
-        .frame(width: 380)
         .onChange(of: app.mode) { _, newMode in
-            // finishEnrollment flips us to monitoring once all samples are captured.
             if newMode == .monitoring { dismiss() }
         }
     }

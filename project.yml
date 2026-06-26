@@ -2,7 +2,7 @@ name: FaceLock
 options:
   bundleIdPrefix: com.ishaanpandey
   deploymentTarget:
-    macOS: "14.0"
+    macOS: "26.0"
   createIntermediateGroups: true
 
 settings:
@@ -30,7 +30,7 @@ targets:
       properties:
         CFBundleDisplayName: FaceLock
         CFBundleShortVersionString: "0.1.0"
-        LSMinimumSystemVersion: "14.0"
+        LSMinimumSystemVersion: "26.0"
         # Menu-bar agent: no Dock icon, no main window.
         LSUIElement: true
         NSCameraUsageDescription: "FaceLock watches the camera so it can lock your screen when you step away and someone else appears. Frames never leave your Mac."
