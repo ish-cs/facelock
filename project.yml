@@ -1,0 +1,69 @@
+name: FaceLock
+options:
+  bundleIdPrefix: com.ishaanpandey
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    # Language mode 5 on the Swift 6.2 toolchain: avoids strict-concurrency build
+    # breakage while we wire AVFoundation/Vision delegates. Revisit later.
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Ad-hoc sign so the camera (TCC) permission attaches to a stable bundle id.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    ENABLE_APP_SANDBOX: NO
+
+targets:
+  FaceLock:
+    type: application
+    platform: macOS
+    sources:
+      - path: FaceLock
+    info:
+      path: FaceLock/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: FaceLock
+        CFBundleShortVersionString: "0.1.0"
+        LSMinimumSystemVersion: "14.0"
+        # Menu-bar agent: no Dock icon, no main window.
+        LSUIElement: true
+        NSCameraUsageDescription: "FaceLock watches the camera so it can lock your screen when you step away and someone else appears. Frames never leave your Mac."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ishaanpandey.facelock
+        COMBINE_HIDPI_IMAGES: YES
+
+  FaceLockTests:
+    type: bundle.unit-test
+    platform: macOS
+    # Unhosted logic tests: compile the pure-logic sources directly so tests run
+    # via xctest without launching the menu-bar app (and thus without the camera).
+    sources:
+      - path: FaceLockTests
+      - path: FaceLock/Policy
+      - path: FaceLock/Recognition/FaceClassification.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ishaanpandey.facelock.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  FaceLock:
+    build:
+      targets:
+        # Keep the app out of the test action so pure-logic tests run isolated
+        # (no app build, no camera) via the unhosted xctest runner.
+        FaceLock: [run, profile, analyze, archive]
+        FaceLockTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FaceLockTests
