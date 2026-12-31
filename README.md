@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6.2-orange?logo=swift" alt="Swift 6.2">
   <img src="https://img.shields.io/badge/UI-Liquid%20Glass-blue" alt="Liquid Glass">
-  <img src="https://img.shields.io/badge/tests-19%20passing-brightgreen" alt="tests passing">
+  <a href="https://github.com/ish-cs/facelock/actions/workflows/tests.yml"><img src="https://github.com/ish-cs/facelock/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/privacy-100%25%20on--device-success" alt="on-device">
 </p>
 
@@ -87,7 +87,7 @@ Plus a **grace period** (how long the condition must hold before locking) and an
                               (owner vs stranger)        (pure, fully tested)      (SACLockScreenImmediate)
 ```
 
-Four small, single-purpose pieces. The **PolicyEngine** — the part that actually decides to lock — is pure logic with **19 unit tests** covering every rule, the grace timer, and flicker.
+Four small, single-purpose pieces. The **PolicyEngine** — the part that actually decides to lock — is pure logic with unit tests covering every rule, the grace timer, and flicker.
 
 ## 🔒 Privacy
 
@@ -96,6 +96,7 @@ Everything runs on your Mac. FaceLock stores only Vision *feature-prints* (math,
 ## 🧪 Tests
 
 ```sh
+xcodegen generate   # the .xcodeproj is generated from project.yml
 xcodebuild test -scheme FaceLock -destination 'platform=macOS' -only-testing:FaceLockTests
 ```
 
